@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timesheet &amp; Invoice</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #3b82f6;
+            --primary-light: rgba(59,130,246,0.08);
+            --primary-hover: #2563eb;
+            --gray-50: #1e1e2e;
+            --gray-100: #181825;
+            --gray-200: #2a2a3d;
+            --gray-300: #3a3a50;
+            --gray-400: #6b7280;
+            --gray-500: #9ca3af;
+            --gray-600: #d1d5db;
+            --gray-700: #e5e7eb;
+            --gray-800: #f3f4f6;
+            --gray-900: #f9fafb;
+            --card-bg: #13131f;
+            --danger: #ef4444;
+            --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-xs: 6px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0b0b14;
+            color: var(--gray-800);
+            line-height: 1.6;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .page-wrapper { max-width: 1000px; margin: 0 auto; padding: 40px 24px; }
+
+        .invoice-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .accent-bar { height: 4px; background: linear-gradient(90deg, var(--primary), #7c3aed); }
+
+        /* ---- HEADER ---- */
+        .invoice-header { padding: 40px 48px 32px; display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; flex-wrap: wrap; }
+        .header-left { flex: 1; min-width: 260px; }
+        .header-right { text-align: right; min-width: 200px; }
+        .doc-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--primary); margin-bottom: 6px; }
+        .doc-title { font-size: 28px; font-weight: 800; color: var(--gray-900); letter-spacing: -0.5px; margin-bottom: 4px; }
+        .doc-subtitle { font-size: 13px; color: var(--gray-400); }
+
+        /* ---- FIELDS ---- */
+        .field-group { margin-bottom: 16px; }
+        .field-label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-400); margin-bottom: 4px; }
+        .field-input { width: 100%; border: none; border-bottom: 1.5px solid var(--gray-300); padding: 6px 0; font-size: 15px; font-family: 'Inter', sans-serif; color: var(--gray-800); background: transparent; transition: border-color 0.2s; outline: none; }
+        .field-input:focus { border-bottom-color: var(--primary); }
+        .field-input::placeholder { color: var(--gray-300); }
+        .field-input.name-input { font-size: 20px; font-weight: 700; color: var(--gray-900); }
+        .field-input.right { text-align: right; }
+        .section-divider { height: 1px; background: var(--gray-200); margin: 0 48px; }
+
+        /* ---- PERSON BLOCK ---- */
+        .person-block { margin: 0; border-top: 1px solid var(--gray-200); }
+        .person-block:first-child { border-top: none; }
+        .person-header { padding: 28px 48px 20px; display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+        .person-header .field-group { margin-bottom: 0; flex: 1; min-width: 180px; }
+        .person-number { font-size: 12px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px; padding: 0 48px; padding-top: 24px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-remove-person { background: transparent; border: 1px solid var(--gray-300); color: var(--gray-400); font-size: 12px; font-family: 'Inter', sans-serif; font-weight: 600; padding: 5px 14px; border-radius: var(--radius-xs); cursor: pointer; transition: all 0.15s; }
+        .btn-remove-person:hover { border-color: var(--danger); color: var(--danger); background: rgba(239,68,68,0.08); }
+
+        /* ---- TABLE ---- */
+        .table-section { padding: 16px 48px 16px; }
+        .table-wrapper { border-radius: var(--radius-sm); border: 1px solid var(--gray-200); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { background: rgba(255,255,255,0.03); padding: 12px 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gray-500); text-align: left; border-bottom: 1px solid var(--gray-200); white-space: nowrap; user-select: none; }
+        thead th:last-child { text-align: center; width: 60px; }
+        thead th.num-col { text-align: right; }
+        tbody tr { transition: background-color 0.15s; }
+        tbody tr:hover { background-color: var(--primary-light); }
+        tbody tr:not(:last-child) td { border-bottom: 1px solid var(--gray-100); }
+        tbody td { padding: 4px 8px; vertical-align: middle; }
+        tbody td:last-child { text-align: center; }
+        .cell-input { width: 100%; border: none; background: transparent; padding: 10px 8px; font-size: 14px; font-family: 'Inter', sans-serif; color: var(--gray-800); outline: none; border-radius: var(--radius-xs); transition: all 0.15s; }
+        .cell-input:focus { background: var(--primary-light); box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+        .cell-input::placeholder { color: var(--gray-300); }
+        .cell-input.computed { color: var(--gray-600); font-weight: 600; cursor: default; pointer-events: none; }
+        .cell-input.num-col { text-align: right; }
+        .btn-delete { width: 32px; height: 32px; border: none; background: transparent; color: var(--gray-300); cursor: pointer; border-radius: var(--radius-xs); display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s; }
+        .btn-delete:hover { background: rgba(239,68,68,0.1); color: var(--danger); }
+        .row-num { font-size: 12px; font-weight: 600; color: var(--gray-300); text-align: center; width: 36px; min-width: 36px; }
+        thead th:first-child { width: 36px; text-align: center; }
+
+        /* ---- ADD ROW BTN ---- */
+        .add-row-wrapper { padding: 12px 48px 8px; }
+        .btn-add { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: transparent; border: 1.5px dashed var(--gray-300); border-radius: var(--radius-sm); color: var(--gray-500); font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.2s; }
+        .btn-add:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+        .btn-add svg { width: 16px; height: 16px; }
+
+        /* ---- PERSON TOTALS ---- */
+        .person-totals { padding: 16px 48px 24px; display: flex; justify-content: flex-end; }
+        .person-totals-box { min-width: 280px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--gray-200); }
+        .ptotal-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
+        .ptotal-row:not(:last-child) { border-bottom: 1px solid var(--gray-100); }
+        .ptotal-row .label { font-size: 12px; font-weight: 500; color: var(--gray-500); }
+        .ptotal-row .value { font-size: 13px; font-weight: 600; color: var(--gray-800); font-variant-numeric: tabular-nums; }
+        .ptotal-row.person-grand { background: var(--primary); }
+        .ptotal-row.person-grand .label { color: rgba(255,255,255,0.8); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; font-size: 11px; }
+        .ptotal-row.person-grand .value { color: #fff; font-size: 17px; font-weight: 800; }
+
+        /* ---- ADD PERSON BTN ---- */
+        .add-person-wrapper { padding: 0 48px 32px; }
+        .btn-add-person { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; background: rgba(59,130,246,0.08); border: 1.5px solid rgba(59,130,246,0.3); border-radius: var(--radius-sm); color: var(--primary); font-size: 14px; font-weight: 700; font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.2s; }
+        .btn-add-person:hover { background: rgba(59,130,246,0.15); border-color: var(--primary); }
+        .btn-add-person svg { width: 18px; height: 18px; }
+
+        /* ---- GRAND TOTALS ---- */
+        .totals-section { padding: 24px 48px 40px; display: flex; justify-content: flex-end; }
+        .totals-box { min-width: 320px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--gray-200); }
+        .totals-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; }
+        .totals-row:not(:last-child) { border-bottom: 1px solid var(--gray-100); }
+        .totals-row .label { font-size: 13px; font-weight: 500; color: var(--gray-500); }
+        .totals-row .value { font-size: 14px; font-weight: 600; color: var(--gray-800); font-variant-numeric: tabular-nums; }
+        .totals-row.grand-total { background: #3b82f6; }
+        .totals-row.grand-total .label { color: rgba(255,255,255,0.8); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        .totals-row.grand-total .value { color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+
+        /* ---- FOOTER ---- */
+        .invoice-footer { padding: 20px 48px; background: rgba(255,255,255,0.02); border-top: 1px solid var(--gray-200); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .footer-note { font-size: 12px; color: var(--gray-400); }
+        .btn-print { display: inline-flex; align-items: center; gap: 8px; padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.2s; box-shadow: var(--shadow-sm); }
+        .btn-print:hover { background: var(--primary-hover); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+        .btn-print:active { transform: translateY(0); }
+        .btn-print svg { width: 16px; height: 16px; }
+
+        /* ANIMATIONS */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.3s ease forwards; }
+        @keyframes slideOut { from { opacity: 1; max-height: 60px; } to { opacity: 0; max-height: 0; } }
+        .slide-out { animation: slideOut 0.25s ease forwards; overflow: hidden; }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 16px 8px; }
+            .invoice-header, .table-section, .add-row-wrapper, .totals-section, .invoice-footer, .person-header, .person-number, .add-person-wrapper, .person-totals { padding-left: 16px; padding-right: 16px; }
+            .section-divider { margin: 0 16px; }
+            .invoice-header, .person-header { flex-direction: column; }
+            .header-right { text-align: left; }
+            .field-input.right { text-align: left; }
+            .doc-title { font-size: 22px; }
+            .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            table { min-width: 650px; }
+            .totals-box, .person-totals-box { min-width: 100%; }
+        }
+
+        /* PRINT */
+        @media print {
+            @page { size: A4; margin: 15mm 12mm; }
+            body { background: #0b0b14; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .page-wrapper { padding: 0; max-width: 100%; }
+            .invoice-card { box-shadow: none; border-radius: 0; }
+            .accent-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .btn-add, .btn-print, .btn-delete, .invoice-footer, .btn-add-person, .btn-remove-person, .add-row-wrapper, .add-person-wrapper { display: none !important; }
+            tbody tr:hover { background-color: transparent !important; }
+            .cell-input, .field-input { border: none !important; padding: 6px 4px; }
+            .cell-input:focus, .field-input:focus { box-shadow: none !important; background: transparent !important; }
+            .totals-row.grand-total, .ptotal-row.person-grand { background: #3b82f6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .totals-row.grand-total .label, .totals-row.grand-total .value, .ptotal-row.person-grand .label, .ptotal-row.person-grand .value { color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            thead th { background: rgba(255,255,255,0.03) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="page-wrapper">
+    <div class="invoice-card">
+        <div class="accent-bar"></div>
+
+        <!-- Header -->
+        <div class="invoice-header">
+            <div class="header-left">
+                <div class="doc-label">Timesheet / Invoice</div>
+                <div class="doc-title">Ish Vaqti Hisoboti</div>
+                <div class="doc-subtitle">To'ldiring va chop eting</div>
+            </div>
+            <div class="header-right">
+                <div class="field-group">
+                    <label class="field-label">Sana</label>
+                    <input type="date" class="field-input right" id="invoiceDate">
+                </div>
+                <div class="field-group">
+                    <label class="field-label">Invoice №</label>
+                    <input type="text" class="field-input right" placeholder="INV-001" id="invoiceNumber">
+                </div>
+                <div class="field-group">
+                    <label class="field-label">Valyuta</label>
+                    <input type="text" class="field-input right" placeholder="UZS" id="currency" value="UZS">
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- People container -->
+        <div id="peopleContainer"></div>
+
+        <!-- Add Person -->
+        <div class="add-person-wrapper" style="padding-top: 24px;">
+            <button class="btn-add-person" id="addPersonBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Xodim qo'shish
+            </button>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- Grand Totals -->
+        <div class="totals-section">
+            <div class="totals-box">
+                <div class="totals-row">
+                    <span class="label">Jami xodimlar</span>
+                    <span class="value" id="totalPeople">0</span>
+                </div>
+                <div class="totals-row">
+                    <span class="label">Jami vaqt</span>
+                    <span class="value" id="totalHours">0 soat 0 min</span>
+                </div>
+                <div class="totals-row grand-total">
+                    <span class="label">Umumiy summa</span>
+                    <span class="value" id="grandTotal">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="invoice-footer">
+            <span class="footer-note">Barcha maydonlar tahrirlanadigan · Avtomatik hisob-kitob</span>
+            <button class="btn-print" onclick="window.print()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Chop etish
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    const peopleContainer = document.getElementById('peopleContainer');
+    const addPersonBtn = document.getElementById('addPersonBtn');
+    const totalPeopleEl = document.getElementById('totalPeople');
+    const totalHoursEl = document.getElementById('totalHours');
+    const grandTotalEl = document.getElementById('grandTotal');
+    const currencyEl = document.getElementById('currency');
+    const dateEl = document.getElementById('invoiceDate');
+
+    dateEl.value = new Date().toISOString().split('T')[0];
+
+    let personIdCounter = 0;
+
+    function getCurrentTime() {
+        const now = new Date();
+        return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    }
+
+    function formatNumber(num) {
+        return Math.round(num).toLocaleString('uz-UZ');
+    }
+
+    // ========== CREATE PERSON ==========
+    function createPerson(savedPerson) {
+        personIdCounter++;
+        const pid = personIdCounter;
+        const block = document.createElement('div');
+        block.className = 'person-block fade-in';
+        block.dataset.pid = pid;
+
+        block.innerHTML = `
+            <div class="person-number">
+                <span>Xodim #${pid}</span>
+                <button class="btn-remove-person">O'chirish</button>
+            </div>
+            <div class="person-header">
+                <div class="field-group">
+                    <label class="field-label">F.I.SH</label>
+                    <input type="text" class="field-input name-input p-name" placeholder="Familiya Ism Sharif">
+                </div>
+                <div class="field-group">
+                    <label class="field-label">Lavozim</label>
+                    <input type="text" class="field-input p-position" placeholder="Dasturchi, Dizayner...">
+                </div>
+            </div>
+            <div class="table-section">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Kelgan vaqt</th>
+                                <th>Ketgan vaqt</th>
+                                <th class="num-col">Soat</th>
+                                <th class="num-col">Minut</th>
+                                <th class="num-col">Narxi</th>
+                                <th class="num-col">Jami</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody class="p-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="add-row-wrapper">
+                <button class="btn-add p-add-row">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Qator qo'shish
+                </button>
+            </div>
+            <div class="person-totals">
+                <div class="person-totals-box">
+                    <div class="ptotal-row">
+                        <span class="label">Vaqt</span>
+                        <span class="value p-total-time">0 soat 0 min</span>
+                    </div>
+                    <div class="ptotal-row person-grand">
+                        <span class="label">Jami</span>
+                        <span class="value p-total-sum">0</span>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        // Fill saved data
+        if (savedPerson) {
+            block.querySelector('.p-name').value = savedPerson.name || '';
+            block.querySelector('.p-position').value = savedPerson.position || '';
+        }
+
+        // Events
+        block.querySelector('.p-name').addEventListener('input', saveData);
+        block.querySelector('.p-position').addEventListener('input', saveData);
+
+        block.querySelector('.btn-remove-person').addEventListener('click', () => {
+            block.classList.add('slide-out');
+            setTimeout(() => { block.remove(); renumberPeople(); computeGrandTotals(); saveData(); }, 300);
+        });
+
+        block.querySelector('.p-add-row').addEventListener('click', () => {
+            createRow(block, null);
+            saveData();
+        });
+
+        peopleContainer.appendChild(block);
+
+        // Create rows
+        if (savedPerson && savedPerson.rows) {
+            savedPerson.rows.forEach(r => createRow(block, r));
+        } else {
+            createRow(block, null);
+        }
+
+        return block;
+    }
+
+    // ========== CREATE ROW ==========
+    function createRow(personBlock, savedRow) {
+        const tbody = personBlock.querySelector('.p-tbody');
+        const rowNum = tbody.querySelectorAll('tr').length + 1;
+        const row = document.createElement('tr');
+        row.classList.add('fade-in');
+
+        row.innerHTML = `
+            <td class="row-num">${rowNum}</td>
+            <td><input type="time" class="cell-input time-in"></td>
+            <td><input type="time" class="cell-input time-out"></td>
+            <td><input type="text" class="cell-input computed num-col hours-display" value="0" readonly tabindex="-1"></td>
+            <td><input type="text" class="cell-input computed num-col mins-display" value="0" readonly tabindex="-1"></td>
+            <td><input type="number" class="cell-input num-col rate-input" placeholder="0" min="0" step="1000"></td>
+            <td><input type="text" class="cell-input computed num-col row-total" value="0" readonly tabindex="-1"></td>
+            <td><button class="btn-delete" title="O'chirish">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button></td>
+        `;
+
+        if (savedRow) {
+            row.querySelector('.time-in').value = savedRow.timeIn || '';
+            row.querySelector('.rate-input').value = savedRow.rate || '';
+            if (savedRow.manualOut) {
+                row.dataset.manualOut = 'true';
+                row.querySelector('.time-out').value = savedRow.timeOut || '';
+            }
+        } else {
+            row.querySelector('.time-in').value = getCurrentTime();
+        }
+
+        // Events
+        row.querySelector('.time-in').addEventListener('change', () => { computeRow(row); computePersonTotal(personBlock); saveData(); });
+        row.querySelector('.time-out').addEventListener('change', () => {
+            row.dataset.manualOut = 'true';
+            computeRow(row); computePersonTotal(personBlock); saveData();
+        });
+        row.querySelector('.rate-input').addEventListener('input', () => { computeRow(row); computePersonTotal(personBlock); saveData(); });
+        row.querySelector('.btn-delete').addEventListener('click', () => {
+            row.classList.add('slide-out');
+            row.addEventListener('animationend', () => {
+                row.remove();
+                renumberRows(personBlock);
+                computePersonTotal(personBlock);
+                saveData();
+            });
+        });
+
+        tbody.appendChild(row);
+    }
+
+    // ========== COMPUTE ==========
+    function computeRow(row) {
+        const timeIn = row.querySelector('.time-in').value;
+        const timeOut = row.querySelector('.time-out').value;
+        const rate = parseFloat(row.querySelector('.rate-input').value) || 0;
+
+        let totalMinutes = 0;
+        if (timeIn && timeOut) {
+            const [hIn, mIn] = timeIn.split(':').map(Number);
+            const [hOut, mOut] = timeOut.split(':').map(Number);
+            let minIn = hIn * 60 + mIn, minOut = hOut * 60 + mOut;
+            if (minOut < minIn) minOut += 24 * 60;
+            totalMinutes = minOut - minIn;
+        }
+
+        row.querySelector('.hours-display').value = Math.floor(totalMinutes / 60);
+        row.querySelector('.mins-display').value = totalMinutes % 60;
+        row.querySelector('.row-total').value = formatNumber((totalMinutes / 60) * rate);
+    }
+
+    function computePersonTotal(block) {
+        const rows = block.querySelectorAll('.p-tbody tr');
+        let totalMin = 0, totalAmount = 0;
+        const currency = currencyEl.value || 'UZS';
+
+        rows.forEach(row => {
+            const h = parseInt(row.querySelector('.hours-display').value) || 0;
+            const m = parseInt(row.querySelector('.mins-display').value) || 0;
+            const r = parseFloat(row.querySelector('.rate-input').value) || 0;
+            const mins = h * 60 + m;
+            totalMin += mins;
+            totalAmount += (mins / 60) * r;
+        });
+
+        block.querySelector('.p-total-time').textContent = Math.floor(totalMin / 60) + ' soat ' + (totalMin % 60) + ' min';
+        block.querySelector('.p-total-sum').textContent = formatNumber(totalAmount) + ' ' + currency;
+
+        computeGrandTotals();
+    }
+
+    function computeGrandTotals() {
+        const blocks = peopleContainer.querySelectorAll('.person-block');
+        let totalMin = 0, totalAmount = 0;
+        const currency = currencyEl.value || 'UZS';
+
+        blocks.forEach(block => {
+            block.querySelectorAll('.p-tbody tr').forEach(row => {
+                const h = parseInt(row.querySelector('.hours-display').value) || 0;
+                const m = parseInt(row.querySelector('.mins-display').value) || 0;
+                const r = parseFloat(row.querySelector('.rate-input').value) || 0;
+                const mins = h * 60 + m;
+                totalMin += mins;
+                totalAmount += (mins / 60) * r;
+            });
+        });
+
+        totalPeopleEl.textContent = blocks.length;
+        totalHoursEl.textContent = Math.floor(totalMin / 60) + ' soat ' + (totalMin % 60) + ' min';
+        grandTotalEl.textContent = formatNumber(totalAmount) + ' ' + currency;
+    }
+
+    // ========== HELPERS ==========
+    function renumberPeople() {
+        const blocks = peopleContainer.querySelectorAll('.person-block');
+        blocks.forEach((block, i) => {
+            block.querySelector('.person-number span').textContent = 'Xodim #' + (i + 1);
+        });
+    }
+
+    function renumberRows(block) {
+        const rows = block.querySelectorAll('.p-tbody tr');
+        rows.forEach((row, i) => { row.querySelector('.row-num').textContent = i + 1; });
+    }
+
+    // ========== LIVE TIME ==========
+    function updateLiveTime() {
+        const currentTime = getCurrentTime();
+        const allRows = peopleContainer.querySelectorAll('.p-tbody tr');
+        allRows.forEach(row => {
+            if (row.dataset.manualOut !== 'true') {
+                row.querySelector('.time-out').value = currentTime;
+                computeRow(row);
+            }
+        });
+        // Update person totals
+        peopleContainer.querySelectorAll('.person-block').forEach(b => computePersonTotal(b));
+    }
+    setInterval(updateLiveTime, 10000);
+
+    // ========== LOCALSTORAGE ==========
+    function saveData() {
+        const blocks = peopleContainer.querySelectorAll('.person-block');
+        const people = [];
+        blocks.forEach(block => {
+            const rows = [];
+            block.querySelectorAll('.p-tbody tr').forEach(row => {
+                rows.push({
+                    timeIn: row.querySelector('.time-in').value,
+                    timeOut: row.querySelector('.time-out').value,
+                    rate: row.querySelector('.rate-input').value,
+                    manualOut: row.dataset.manualOut === 'true'
+                });
+            });
+            people.push({
+                name: block.querySelector('.p-name').value,
+                position: block.querySelector('.p-position').value,
+                rows: rows
+            });
+        });
+        localStorage.setItem('timesheet_people', JSON.stringify(people));
+        localStorage.setItem('timesheet_invoice', document.getElementById('invoiceNumber').value);
+        localStorage.setItem('timesheet_currency', currencyEl.value);
+    }
+
+    function loadData() {
+        const saved = localStorage.getItem('timesheet_people');
+        if (saved) {
+            const people = JSON.parse(saved);
+            people.forEach(p => createPerson(p));
+            document.getElementById('invoiceNumber').value = localStorage.getItem('timesheet_invoice') || '';
+            currencyEl.value = localStorage.getItem('timesheet_currency') || 'UZS';
+        } else {
+            createPerson(null);
+        }
+        updateLiveTime();
+    }
+
+    // ========== EVENTS ==========
+    document.getElementById('invoiceNumber').addEventListener('input', saveData);
+    currencyEl.addEventListener('input', () => {
+        peopleContainer.querySelectorAll('.person-block').forEach(b => computePersonTotal(b));
+        saveData();
+    });
+
+    addPersonBtn.addEventListener('click', () => {
+        createPerson(null);
+        renumberPeople();
+        saveData();
+    });
+
+    // ========== INIT ==========
+    loadData();
+
+})();
+</script>
+
+</body>
+</html>
